@@ -1,14 +1,10 @@
 package game;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 
 import java.awt.*;
 import java.awt.image.BufferStrategy;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -19,6 +15,7 @@ import logicalUtils.AnimalData;
 import logicalUtils.PropData;
 import logicalUtils.SaveData;
 import logicalUtils.Window;
+import logicalUtils.SaveManager;
 
 import javax.imageio.ImageIO;
 
@@ -60,23 +57,22 @@ public class Game extends Canvas implements Runnable {
         addKeyListener(input);
 
         SaveData data = null;
+        SaveManager saveManager = new SaveManager();
 
         // ============================
         // CARICAMENTO SAVE
         // ============================
         try {
             File json = new File("Saves/save.json");
-            if (json.canRead()) {
-                Gson gson = new Gson();
-                data = gson.fromJson(new FileReader(json), SaveData.class);
+            data = saveManager.load(json);
+            if (data != null) {
                 player = new Player(data.playerX, data.playerY);
                 System.out.println("Player caricato dal JSON");
             } else {
                 player = new Player(3, 3);
             }
         } catch (Exception e) {
-            System.out.println("Errore nel caricamento del player, ne creo uno nuovo.");
-            player = new Player(3, 3);
+            throw new IllegalStateException("Impossibile caricare il salvataggio.", e);
         }
 
         // CARICAMENTO ANIMALI
@@ -85,7 +81,8 @@ public class Game extends Canvas implements Runnable {
         if (data != null && data.animals != null) {
             for (AnimalData ad : data.animals) {
                 Animal a = ad.deserialize();
-                if (a != null) animals.add(a);
+                if (a == null) throw new IllegalStateException("Animale deserializzato nullo");
+                animals.add(a);
             }
         }
 
@@ -129,6 +126,8 @@ public class Game extends Canvas implements Runnable {
 
             SaveData saveData = new SaveData();
 
+            if (player == null) return;
+
             saveData.playerX = player.getTileX();
             saveData.playerY = player.getTileY();
 
@@ -148,9 +147,9 @@ public class Game extends Canvas implements Runnable {
                 saveData.animals.add(new AnimalData(a));
             }
 
-            Gson gson = new GsonBuilder().setPrettyPrinting().create();
-            try (FileWriter fw = new FileWriter("Saves/save.json")) {
-                fw.write(gson.toJson(saveData));
+            saveData.saveVersion = SaveManager.CURRENT_VERSION;
+            try {
+                saveManager.save(new File("Saves/save.json"), saveData);
             } catch (Exception e) {
                 e.printStackTrace();
             }

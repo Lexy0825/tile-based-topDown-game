@@ -1,6 +1,5 @@
 package game;
 
-import com.google.gson.Gson;
 import game.props.PropPlant;
 import logicalUtils.AnimatedObject;
 import logicalUtils.MatrixManager;
@@ -10,8 +9,8 @@ import logicalUtils.SaveData;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.FileReader;
 import java.util.*;
+import logicalUtils.SaveManager;
 
 public class TileMap {
 
@@ -55,12 +54,11 @@ public class TileMap {
         // ------------------------------------------------------------
         // CARICO DA JSON SE ESISTE
         // ------------------------------------------------------------
-        if (file.canRead()) {
+        if (file.exists()) {
             try {
                 System.out.println("Carico mappa da save.json...");
 
-                Gson gson = new Gson();
-                data = gson.fromJson(new FileReader(file), SaveData.class);
+                data = new SaveManager().load(file);
 
                 // Carico la mappa
                 for (int y = 0; y < SIZE; y++) {
@@ -75,7 +73,9 @@ public class TileMap {
                 // Carico props
                 propPlants.clear();
                 for (PropData pd : data.props) {
-                    propPlants.add(pd.deserialize());
+                    PropPlant plant = pd.deserialize();
+                    if (plant == null) throw new IllegalStateException("Prop deserializzata nulla");
+                    propPlants.add(plant);
                 }
 
                 initialize();
@@ -93,7 +93,7 @@ public class TileMap {
         // ------------------------------------------------------------
         // SE NON ESISTE JSON → GENERO MAPPA NUOVA
         // ------------------------------------------------------------
-        if (!isMapLoaded) {
+        if (!isMapLoaded && !file.exists()) {
             try {
                 initialize();
 
@@ -118,8 +118,12 @@ public class TileMap {
                 initObj(null, false);
 
             } catch (Exception e) {
-                e.printStackTrace();
+                throw new ExceptionInInitializerError(e);
             }
+        }
+
+        if (!isMapLoaded && file.exists()) {
+            throw new ExceptionInInitializerError("Salvataggio presente ma non caricabile: " + file);
         }
 
         gameMap = new MatrixManager<>(MAP);
