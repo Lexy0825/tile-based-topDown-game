@@ -67,11 +67,10 @@ public abstract class Animal {
         double nx = TileX + dirX * speed;
         double ny = TileY + dirY * speed;
 
-        // Controllo tile di destinazione
-        int tileNX = (int)Math.round(nx);
-        int tileNY = (int)Math.round(ny);
-
-        if (canWalk(tileNX, tileNY)) {
+        // Controllo di collisione sul footprint reale dello sprite (dimensione
+        // size x size), non su un singolo punto arrotondato: ogni tile coperto
+        // dal corpo dell'animale deve essere camminabile.
+        if (canWalkFootprint(nx, ny)) {
             TileX = nx;
             TileY = ny;
         }
@@ -138,6 +137,32 @@ public abstract class Animal {
         return true;
     }
 
+    /**
+     * Verifica che TUTTE le celle coperte dallo sprite dell'animale (larghezza
+     * e altezza {@code size}) nella futura posizione pitata (nx, ny in tile)
+     * siano camminabili. Impedisce di finire con metà del corpo in acqua o su
+     * un ostacolo. nx/ny sono il riferimento in alto a sinistra dello sprite.
+     */
+    protected boolean canWalkFootprint(double nx, double ny) {
+
+        int pixelX = (int) (nx * TileMap.TILE_SIZE);
+        int pixelY = (int) (ny * TileMap.TILE_SIZE);
+
+        int xMin = pixelX / TileMap.TILE_SIZE;
+        int yMin = pixelY / TileMap.TILE_SIZE;
+        int xMax = (pixelX + size - 1) / TileMap.TILE_SIZE;
+        int yMax = (pixelY + size - 1) / TileMap.TILE_SIZE;
+
+        for (int y = yMin; y <= yMax; y++) {
+            for (int x = xMin; x <= xMax; x++) {
+                if (!canWalk(x, y)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     // ============================================================
     // 7. UPDATE COMPLETO
     // ============================================================
@@ -166,6 +191,35 @@ public abstract class Animal {
 
     public void setSize(int size) {
         this.size = size;
+    }
+
+    public void setTilePosition(double tileX, double tileY) {
+        this.TileX = tileX;
+        this.TileY = tileY;
+    }
+
+    public void setMovementSpeed(double movementSpeed) {
+        this.movementSpeed = movementSpeed;
+    }
+
+    public void setFearSpeed(double fearSpeed) {
+        this.fearSpeed = fearSpeed;
+    }
+
+    public void setCanSwim(boolean canSwim) {
+        this.canSwim = canSwim;
+    }
+
+    public void setHaveFear(boolean haveFear) {
+        this.haveFear = haveFear;
+    }
+
+    public void setResting(boolean resting) {
+        this.isResting = resting;
+    }
+
+    public void setMoving(boolean moving) {
+        this.isMoving = moving;
     }
 
 

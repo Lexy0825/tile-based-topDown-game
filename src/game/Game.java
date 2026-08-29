@@ -44,6 +44,9 @@ public class Game extends Canvas implements Runnable {
         SaveData data;
         try {
             data = saveManager.load(new File("Saves/save.json"));
+            // Lo stesso SaveData validato alimenta anche la mappa: mappa,
+            // oggetti e props sono caricati qui (non ri-letto in TileMap).
+            TileMap.loadOrGenerate(data);
             if (data != null) {
                 player = new Player(data.playerX, data.playerY);
                 System.out.println("Player caricato dal JSON");

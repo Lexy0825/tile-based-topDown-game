@@ -32,6 +32,9 @@ public abstract class PropPlant {
     public char[] seasons = new char[2];
     public boolean isDorm;
 
+    // Millisecondi tra uno stadio di crescita e il successivo
+    protected long growthInterval = 2000;
+
     protected BufferedImage icon;
 
 
@@ -90,10 +93,62 @@ public abstract class PropPlant {
     }
 
     // ============================
-    // METODI ASTRATTI
+    // METODI ASTRATTI / COMUNI
     // ============================
-    public abstract void update(long now);
     public abstract void render(java.awt.Graphics2D g, int px, int py);
+
+    /**
+     * Ciclo di crescita centralizzato, condiviso da tutte le coltivazioni.
+     *
+     * La crescita viene messa in pausa (senza distruggere la pianta) quando:
+     *  - la pianta è dormiente;
+     *  - la pianta richiede acqua ma waterLevel è esaurito;
+     *  - la stagione corrente non è tra quelle consentite.
+     *
+     * Appena le condizioni tornano valide, la crescita riprende.
+     */
+    public void update(long now) {
+
+        if (isDorm) {
+            return;
+        }
+
+        if (needWather > 0 && waterLevel <= 0) {
+            // Pianta senza acqua: in pausa, non perde stadi.
+            return;
+        }
+
+        if (sesonable && !isSeasonValid()) {
+            // Stagione sbagliata: in pausa, non perde stadi.
+            return;
+        }
+
+        if (growthStage >= maxGrowthStage) {
+            // Pianta già matura.
+            return;
+        }
+
+        if (now - lastGrowthTime < growthInterval) {
+            return;
+        }
+
+        growthStage++;
+        lastGrowthTime = now;
+        onGrown();
+    }
+
+    protected boolean isSeasonValid() {
+        char current = game.Game.currentSeason;
+        for (char season : seasons) {
+            if (season == current) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Hook opzionale eseguito dopo ogni avanzamento di stadio. */
+    protected void onGrown() {}
 
     // ==============================
     // CONTROLLO IRRIGAZIONE PASSIVA
@@ -129,5 +184,13 @@ public abstract class PropPlant {
     // Setter
     public void setWaterLevel(int waterLevel) {
         this.waterLevel = waterLevel;
+    }
+
+    /** Intervallo (ms) tra uno stadio di crescita e il successivo. */
+    public void setGrowthInterval(long growthInterval) {
+        if (growthInterval < 0) {
+            throw new IllegalArgumentException("Intervallo di crescita non valido: " + growthInterval);
+        }
+        this.growthInterval = growthInterval;
     }
 }

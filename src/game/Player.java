@@ -56,18 +56,30 @@ public class Player {
     public void update(Input input) {
 
         boolean moving = false;
-        double oldX = xT;
-        double oldY = yT;
 
-        if (input.up)    { yT -= speed; currentAnim = playerUp;    moving = true; }
-        if (input.down)  { yT += speed; currentAnim = playerDown;  moving = true; }
-        if (input.left)  { xT -= speed; currentAnim = playerLeft;  moving = true; }
-        if (input.right) { xT += speed; currentAnim = playerRight; moving = true; }
-
-        if (!isPositionWalkable(xT, yT)) {
-            xT = oldX;
-            yT = oldY;
+        // Movimento validato asse per asse: se una direzione è bloccata (acqua,
+        // oggetto o bordo), l'altra procede comunque → scivolamento lungo gli
+        // ostacoli. Le diagonali restano possibili (entrambi gli assi liberi).
+        if (input.left || input.right) {
+            double newX = xT + (input.right ? speed : -speed);
+            if (isPositionWalkable(newX, yT)) {
+                xT = newX;
+                moving = true;
+            }
         }
+
+        if (input.up || input.down) {
+            double newY = yT + (input.down ? speed : -speed);
+            if (isPositionWalkable(xT, newY)) {
+                yT = newY;
+                moving = true;
+            }
+        }
+
+        if (input.up) currentAnim = playerUp;
+        else if (input.down) currentAnim = playerDown;
+        else if (input.left) currentAnim = playerLeft;
+        else if (input.right) currentAnim = playerRight;
 
         if (input.key1) selectedSlot = 0;
         if (input.key2) selectedSlot = 1;
@@ -119,6 +131,13 @@ public class Player {
         );
     }
 
+    /**
+     * Convenzione: xT/yT è l'angolo in alto a sinistra dello sprite 2x2.
+     * Il tile di riferimento per collisione, piantagione e salvataggio è quello
+     * spostato di un tile in basso a destra, cioè il tile sotto il centro del
+     * player (punto dei "piedi"). Lo stesso offset è usato da isPositionWalkable,
+     * così movimento, piantagione e salvataggio restano coerenti.
+     */
     public int getTileX() {
         return (int)(xT + TileMap.TILE_SIZE) / TileMap.TILE_SIZE;
     }

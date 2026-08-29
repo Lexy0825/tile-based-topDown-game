@@ -41,12 +41,23 @@ public class AnimalData {
         this.size = a.getSize();
     }
 
-    // Ricostruisce automaticamente l'Animal corretto
+    // Ricostruisce l'Animal corretto ripristinando TUTTI i campi salvati,
+    // così paura, velocità, dimensione e stati non vengono più persi al reload.
     public Animal deserialize() throws Exception {
-        return switch (className) {
+        Animal animal = switch (className) {
             case "game.animal.Chicken" -> new game.animal.Chicken((int) tileX, (int) tileY);
             case "game.animal.Cow" -> new game.animal.Cow((int) tileX, (int) tileY);
             default -> throw new IllegalArgumentException("Tipo animale non supportato: " + className);
         };
+
+        animal.setTilePosition(tileX, tileY);
+        animal.setHaveFear(haveFear);
+        animal.setResting(isResting);
+        animal.setCanSwim(canSwim);
+        animal.setMoving(isMoving);
+        animal.setMovementSpeed(movementSpeed);
+        animal.setFearSpeed(fearSpeed);
+        animal.setSize(size);
+        return animal;
     }
 }

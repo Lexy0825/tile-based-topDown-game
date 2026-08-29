@@ -8,9 +8,8 @@ import logicalUtils.SaveData;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.util.*;
-import logicalUtils.SaveManager;
+
 
 public class TileMap {
 
@@ -45,87 +44,77 @@ public class TileMap {
     // BLOCCO STATICO DI INIZIALIZZAZIONE
     // ============================================================
     static {
+        // Qui vengono caricate SOLO le risorse grafiche, indipendenti dal
+        // salvataggio. Mappa, oggetti e props non vengono più letti da questo
+        // blocco: Game carica il SaveData una sola volta (via SaveManager,
+        // che lo valida) e lo passa a TileMap.loadOrGenerate. In questo modo
+        // Game e TileMap condividono lo stesso stato e non esistono più due
+        // letture separate dello stesso file che potrebbero produrre stati
+        // incoerenti (es. mappa nuova + player da vecchio save).
+        try {
+            initialize();
+        } catch (Exception e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
 
-        boolean isMapLoaded = false;
-        SaveData data = null;
+    /**
+     * Popola mappa, oggetti e props partendo dal SaveData già caricato e
+     * validato da SaveManager. Se data è null (file assente), genera una
+     * mappa nuova. Un file presente ma invalido non arriva mai qui, perché
+     * SaveManager lancia IOException prima.
+     */
+    public static void loadOrGenerate(SaveData data) {
+        if (data != null) {
+            loadFromSave(data);
+        } else {
+            generateNewWorld();
+        }
+    }
 
-        File file = new File("Saves/save.json");
-
-        // ------------------------------------------------------------
-        // CARICO DA JSON SE ESISTE
-        // ------------------------------------------------------------
-        if (file.exists()) {
-            try {
-                System.out.println("Carico mappa da save.json...");
-
-                data = new SaveManager().load(file);
-
-                // Carico la mappa
-                for (int y = 0; y < SIZE; y++) {
-                    for (int x = 0; x < SIZE; x++) {
-                        MAP[y][x] = data.map[y][x];
-                    }
-                }
-
-                // Carico oggetti
-                initObj(data, true);
-
-                // Carico props
-                propPlants.clear();
-                for (PropData pd : data.props) {
-                    PropPlant plant = pd.deserialize();
-                    if (plant == null) throw new IllegalStateException("Prop deserializzata nulla");
-                    propPlants.add(plant);
-                }
-
-                initialize();
-                resetVariants();
-                applyFertilizedGrass();
-
-                isMapLoaded = true;
-                System.out.println("Mappa caricata con successo.");
-
-            } catch (Exception e) {
-                e.printStackTrace();
+    private static void loadFromSave(SaveData data) {
+        // Copio la mappa validata nelle matrici globali.
+        for (int y = 0; y < SIZE; y++) {
+            for (int x = 0; x < SIZE; x++) {
+                MAP[y][x] = data.map[y][x];
             }
         }
 
-        // ------------------------------------------------------------
-        // SE NON ESISTE JSON → GENERO MAPPA NUOVA
-        // ------------------------------------------------------------
-        if (!isMapLoaded && !file.exists()) {
-            try {
-                initialize();
+        initObj(data, true);
 
-                Random r = new Random();
+        // Props (coltivazioni) ripristinate dallo stesso save.
+        propPlants.clear();
+        for (PropData pd : data.props) {
+            PropPlant plant = pd.deserialize();
+            if (plant == null) throw new IllegalStateException("Prop deserializzata nulla");
+            propPlants.add(plant);
+        }
 
-                // Base: tutta terra brulla
-                for (int y = 0; y < SIZE; y++) {
-                    for (int x = 0; x < SIZE; x++) {
-                        MAP[y][x] = GRASS;
-                        grassVariant[y][x] = r.nextInt(10, 64);
-                    }
-                }
+        resetVariants();
+        applyFertilizedGrass();
+        gameMap = new MatrixManager<>(MAP);
+    }
 
-                // Cluster erba e laghi
-                generateGrassClusters();
-                generateLakeClusters();
+    private static void generateNewWorld() {
+        Random r = new Random();
 
-                resetVariants();
-                applyFertilizedGrass();
-
-                // Oggetti generati automaticamente
-                initObj(null, false);
-
-            } catch (Exception e) {
-                throw new ExceptionInInitializerError(e);
+        // Base: tutta terra brulla
+        for (int y = 0; y < SIZE; y++) {
+            for (int x = 0; x < SIZE; x++) {
+                MAP[y][x] = GRASS;
+                grassVariant[y][x] = r.nextInt(10, 64);
             }
         }
 
-        if (!isMapLoaded && file.exists()) {
-            throw new ExceptionInInitializerError("Salvataggio presente ma non caricabile: " + file);
-        }
+        // Cluster erba e laghi
+        generateGrassClusters();
+        generateLakeClusters();
 
+        resetVariants();
+        applyFertilizedGrass();
+
+        // Oggetti generati automaticamente
+        initObj(null, false);
         gameMap = new MatrixManager<>(MAP);
     }
 
