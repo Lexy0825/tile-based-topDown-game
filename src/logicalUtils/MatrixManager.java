@@ -113,7 +113,12 @@ public class MatrixManager<GenericClass>{ //uncov, di solito si usa <T>
     }
 
     public GenericClass[] getMMatrix() {return MMatrix;}
-    public void setMMatrix(GenericClass[] MMatrix) {}
+    public void setMMatrix(GenericClass[] MMatrix) {
+        if (MMatrix == null) {
+            throw new IllegalArgumentException("La matrice non può essere null");
+        }
+        this.MMatrix = MMatrix;
+    }
 
     @Override
     public String toString() {

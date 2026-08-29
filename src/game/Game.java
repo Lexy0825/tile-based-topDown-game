@@ -91,22 +91,32 @@ public class Game extends Canvas implements Runnable {
             int MAP_W = TileMap.SIZE;
             int MAP_H = TileMap.SIZE;
 
-            for (int i = 0; i < 50; i++) {
-                int tx = (int) (Math.random() * MAP_W);
-                int ty = (int) (Math.random() * MAP_H);
-
-                // Alterna tra Chicken e Cow, oppure scegli tu
-                if (i % 2 == 0) {
-                    animals.add(new Chicken(tx, ty));
-                } else {
-                    animals.add(new Cow(tx, ty));
-                }
+            Random random = new Random();
+            int attempts = 0;
+            while (animals.size() < 50 && attempts++ < 5000) {
+                int tx = random.nextInt(MAP_W);
+                int ty = random.nextInt(MAP_H);
+                if (!isAnimalSpawnValid(tx, ty)) continue;
+                if (iEven(animals.size())) animals.add(new Chicken(tx, ty));
+                else animals.add(new Cow(tx, ty));
             }
         }
 
 
-        // ============================
-        // CREAZIONE FINESTRA
+        private boolean isAnimalSpawnValid(int x, int y) {
+        if (TileMap.MAP[y][x] == TileMap.WATER || TileMap.OBJECTS[y][x] != 0) return false;
+        for (Animal animal : animals) {
+            if (Math.abs(animal.getTileX() - x) < 1 && Math.abs(animal.getTileY() - y) < 1) return false;
+        }
+        return true;
+    }
+
+    private boolean iEven(int value) {
+        return value % 2 == 0;
+    }
+
+    // ============================
+    // CREAZIONE FINESTRA
         // ============================
         new Window("Game", this);
 
