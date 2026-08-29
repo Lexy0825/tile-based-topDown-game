@@ -7,6 +7,7 @@ public class Input implements KeyListener {
 
     public boolean up, down, left, right;
     public boolean place;
+    public boolean placePressed;
     public boolean key1, key2, key3;
 
     @Override
@@ -18,7 +19,10 @@ public class Input implements KeyListener {
             case KeyEvent.VK_A -> left = true;
             case KeyEvent.VK_D -> right = true;
 
-            case KeyEvent.VK_E -> place = true;
+            case KeyEvent.VK_E -> {
+                if (!place) placePressed = true;
+                place = true;
+            }
 
             case KeyEvent.VK_1 -> key1 = true;
             case KeyEvent.VK_2 -> key2 = true;

@@ -73,8 +73,9 @@ public class Player {
         if (input.key2) selectedSlot = 1;
         if (input.key3) selectedSlot = 2;
 
-        if (input.place) {
+        if (input.placePressed) {
             placeProp(invBar[selectedSlot]);
+            input.placePressed = false;
         }
 
         if (moving) currentAnim.update();

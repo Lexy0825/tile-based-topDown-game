@@ -313,8 +313,8 @@ public class Game extends Canvas implements Runnable {
         }
 
         // OGGETTI SOTTO IL PLAYER
-        for (int y = 0; y < TileMap.SIZE; y++) {
-            for (int x = 0; x < TileMap.SIZE; x++) {
+        for (int y = startY; y < endY; y++) {
+            for (int x = startX; x < endX; x++) {
 
                 int obj = TileMap.OBJECTS[y][x];
 
@@ -351,8 +351,8 @@ public class Game extends Canvas implements Runnable {
         player.render(g, cameraX, cameraY);
 
         // ALBERI SOPRA IL PLAYER
-        for (int y = 0; y < TileMap.SIZE; y++) {
-            for (int x = 0; x < TileMap.SIZE; x++) {
+        for (int y = Math.max(0, startY - 1); y < Math.min(TileMap.SIZE, endY + 1); y++) {
+            for (int x = Math.max(0, startX - 1); x < Math.min(TileMap.SIZE, endX + 1); x++) {
 
                 int obj = TileMap.OBJECTS[y][x];
 

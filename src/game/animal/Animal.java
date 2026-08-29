@@ -92,6 +92,14 @@ public abstract class Animal {
     // ============================================================
     // 5. CAMBIA DIREZIONE RANDOM
     // ============================================================
+    protected void chooseEscapeDirection() {
+        int px = Game.instance.player.getTileX();
+        int py = Game.instance.player.getTileY();
+        dirX = Integer.compare((int) Math.floor(TileX), px);
+        dirY = Integer.compare((int) Math.floor(TileY), py);
+        if (dirX == 0 && dirY == 0) chooseNewDirection();
+    }
+
     protected void chooseNewDirection() {
 
         int d = rnd.nextInt(9);
@@ -143,23 +151,17 @@ public abstract class Animal {
             animMovement.update();
 
         // 2) Paura del player
-        if (isPlayerNearby()) {
-            haveFear = true;
-            moveFast();
-        } else {
-            haveFear = false;
-        }
-
-        // 3) Cambia direzione ogni tot
-        if (now - lastMoveChange > movementInterval || now > movementEndTime) {
+        haveFear = isPlayerNearby();
+        if (haveFear) {
+            chooseEscapeDirection();
+        } else if (now - lastMoveChange > movementInterval || now > movementEndTime) {
             lastMoveChange = now;
             chooseNewDirection();
         }
 
-        // 4) Movimento
-        if (!haveFear) {
-            moveNormal();
-        }
+        // 3) Movimento
+        if (haveFear) moveFast();
+        else moveNormal();
     }
 
     public void setSize(int size) {
