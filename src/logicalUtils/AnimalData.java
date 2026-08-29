@@ -42,16 +42,11 @@ public class AnimalData {
     }
 
     // Ricostruisce automaticamente l'Animal corretto
-    public Animal deserialize() {
-        try {
-            Class<?> clazz = Class.forName(className);
-            return (Animal) clazz
-                    .getConstructor(int.class, int.class)
-                    .newInstance((int)tileX, (int)tileY);
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
-        }
+    public Animal deserialize() throws Exception {
+        return switch (className) {
+            case "game.animal.Chicken" -> new game.animal.Chicken((int) tileX, (int) tileY);
+            case "game.animal.Cow" -> new game.animal.Cow((int) tileX, (int) tileY);
+            default -> throw new IllegalArgumentException("Tipo animale non supportato: " + className);
+        };
     }
 }

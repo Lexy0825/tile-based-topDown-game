@@ -3,6 +3,7 @@ package logicalUtils;
 import java.util.List;
 
 public class SaveData {
+    public int saveVersion = SaveManager.CURRENT_VERSION;
     public int playerX;
     public int playerY;
 

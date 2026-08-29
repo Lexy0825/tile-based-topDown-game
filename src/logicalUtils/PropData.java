@@ -25,7 +25,7 @@ public class PropData {
         this.className = p.getClass().getName();
         this.tileX = p.getTileX();
         this.tileY = p.getTileY();
-        this.typeOfTerrian = typeOfTerrian;
+        this.typeOfTerrian = p.getTypeOfTerrian();
         this.growthStage = p.growthStage;
         this.waterLevel = p.waterLevel;
         this.regrowable = p.regrowable;
@@ -37,16 +37,12 @@ public class PropData {
 
     // Ricostruisce automaticamente il Prop corretto
     public PropPlant deserialize() {
-        try {
-            Class<?> clazz = Class.forName(className);
-            return (PropPlant) clazz
-                    .getConstructor(PropData.class)
-                    .newInstance(this);
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
-        }
+        return switch (className) {
+            case "game.props.Carrot" -> new game.props.Carrot(this);
+            case "game.props.Corn" -> new game.props.Corn(this);
+            case "game.props.Root" -> new game.props.Root(this);
+            default -> throw new IllegalArgumentException("Tipo prop non supportato: " + className);
+        };
     }
 
 

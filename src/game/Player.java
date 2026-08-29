@@ -56,11 +56,18 @@ public class Player {
     public void update(Input input) {
 
         boolean moving = false;
+        double oldX = xT;
+        double oldY = yT;
 
         if (input.up)    { yT -= speed; currentAnim = playerUp;    moving = true; }
         if (input.down)  { yT += speed; currentAnim = playerDown;  moving = true; }
         if (input.left)  { xT -= speed; currentAnim = playerLeft;  moving = true; }
         if (input.right) { xT += speed; currentAnim = playerRight; moving = true; }
+
+        if (!isPositionWalkable(xT, yT)) {
+            xT = oldX;
+            yT = oldY;
+        }
 
         if (input.key1) selectedSlot = 0;
         if (input.key2) selectedSlot = 1;
@@ -129,6 +136,13 @@ public class Player {
         int cy = getTileY();
         if (cx < 0 || cy < 0 || cx >= TileMap.SIZE || cy >= TileMap.SIZE) return -1;
         return TileMap.MAP[cy][cx];
+    }
+
+    private boolean isPositionWalkable(double x, double y) {
+        int tileX = (int) Math.floor((x + TileMap.TILE_SIZE) / TileMap.TILE_SIZE);
+        int tileY = (int) Math.floor((y + TileMap.TILE_SIZE) / TileMap.TILE_SIZE);
+        if (tileX < 0 || tileY < 0 || tileX >= TileMap.SIZE || tileY >= TileMap.SIZE) return false;
+        return TileMap.MAP[tileY][tileX] != TileMap.WATER && TileMap.OBJECTS[tileY][tileX] == 0;
     }
 
     private boolean isPropHere(int tx, int ty) {
