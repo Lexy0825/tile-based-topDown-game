@@ -1,0 +1,140 @@
+package game;
+
+import game.props.Carrot;
+import game.props.Corn;
+import game.props.PropPlant;
+import game.props.Root;
+import logicalUtils.AnimatedObject;
+
+import java.awt.*;
+
+public class Player {
+
+    public static AnimatedObject playerLeft;
+    public static AnimatedObject playerRight;
+    public static AnimatedObject playerUp;
+    public static AnimatedObject playerDown;
+    public static AnimatedObject playerStand;
+
+    PropPlant[] invBar = new PropPlant[3];
+    private int selectedSlot = 0;
+
+    private AnimatedObject currentAnim;
+
+    static {
+        try {
+            playerStand = new AnimatedObject("player", 4, "/sprites/player/stand/", "png", 150);
+            playerLeft  = new AnimatedObject("player", 4, "/sprites/player/left/",  "png", 150);
+            playerRight = new AnimatedObject("player", 4, "/sprites/player/right/", "png", 150);
+            playerUp    = new AnimatedObject("player", 4, "/sprites/player/up/",    "png", 150);
+            playerDown  = new AnimatedObject("player", 4, "/sprites/player/down/",  "png", 150);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    double xT, yT;
+    double speed = 3;
+
+    public Player(int tileX, int tileY) {
+        setTilePosition(tileX, tileY);
+        currentAnim = playerDown;
+
+        invBar[0] = new Carrot(-1, -1);
+        invBar[1] = new Root(-1, -1);
+        invBar[2] = new Corn(-1, -1);
+    }
+
+    public Player() {
+        currentAnim = playerStand;
+
+        invBar[0] = new Carrot(-1, -1);
+        invBar[1] = new Root(-1, -1);
+        invBar[2] = new Corn(-1, -1);
+    }
+
+    public void update(Input input) {
+
+        boolean moving = false;
+
+        if (input.up)    { yT -= speed; currentAnim = playerUp;    moving = true; }
+        if (input.down)  { yT += speed; currentAnim = playerDown;  moving = true; }
+        if (input.left)  { xT -= speed; currentAnim = playerLeft;  moving = true; }
+        if (input.right) { xT += speed; currentAnim = playerRight; moving = true; }
+
+        if (input.key1) selectedSlot = 0;
+        if (input.key2) selectedSlot = 1;
+        if (input.key3) selectedSlot = 2;
+
+        if (input.place) {
+            placeProp(invBar[selectedSlot]);
+        }
+
+        if (moving) currentAnim.update();
+        else {
+            currentAnim = playerStand;
+            currentAnim.update();
+        }
+
+        Game.instance.setInvIcon(invBar[selectedSlot].getIcon());
+    }
+
+    public void placeProp(PropPlant propPlant) {
+
+        if (this.getCurrentTileType() != propPlant.getTypeOfTerrian())
+            return;
+
+        int tx = this.getTileX();
+        int ty = this.getTileY();
+
+        if (isPropHere(tx, ty)) return;
+
+        PropPlant newPropPlant;
+
+        if (propPlant instanceof Carrot) newPropPlant = new Carrot(tx, ty);
+        else if (propPlant instanceof Root) newPropPlant = new Root(tx, ty);
+        else if (propPlant instanceof Corn) newPropPlant = new Corn(tx, ty);
+        else return;
+
+        //newProp.setWaterLevel(1);
+        TileMap.propPlants.add(newPropPlant);
+    }
+
+    public void render(Graphics2D g, double cameraX, double cameraY) {
+        g.drawImage(
+                currentAnim.getCurrentFrame(),
+                (int)(xT - cameraX),
+                (int)(yT - cameraY),
+                TileMap.TILE_SIZE * 2,
+                TileMap.TILE_SIZE * 2,
+                null
+        );
+    }
+
+    public int getTileX() {
+        return (int)(xT + TileMap.TILE_SIZE) / TileMap.TILE_SIZE;
+    }
+
+    public int getTileY() {
+        return (int)(yT + TileMap.TILE_SIZE) / TileMap.TILE_SIZE;
+    }
+
+    public void setTilePosition(int tileX, int tileY) {
+        this.xT = tileX * TileMap.TILE_SIZE;
+        this.yT = tileY * TileMap.TILE_SIZE;
+    }
+
+    public int getCurrentTileType() {
+        int cx = getTileX();
+        int cy = getTileY();
+        if (cx < 0 || cy < 0 || cx >= TileMap.SIZE || cy >= TileMap.SIZE) return -1;
+        return TileMap.MAP[cy][cx];
+    }
+
+    private boolean isPropHere(int tx, int ty) {
+        for (PropPlant p : TileMap.propPlants) {
+            if (p.getTileX() == tx && p.getTileY() == ty) return true;
+        }
+        return false;
+    }
+}
